@@ -90,6 +90,34 @@ npm run build       # 全部 workspace 构建
 2. `windmill` 变体只做了「两面」的形态；如果要在 3~5 个面板间循环切换，需要再加一个受控的 `index` + 方向，等真实页面有需求再补
 3. 五个变体还没进任何一个真实页面，studio 里看过不等于验收
 
+## 2026-12-08｜core 分层守卫 `check-ui-rules` + seal 阴影归位 + NoticeStack 补 reduced-motion
+
+### 主题
+把「core 零色值、禁 `transition: all`、动效尊重 prefers-reduced-motion」从口头约定变成构建门禁；顺手修掉两条真实违规。
+
+### 关键决定（带日期）
+- **2026-12-08**：新增 `scripts/check-ui-rules.mjs`，挂进 `npm run build` 前置（`npm run lint:rules && …`），单跑 `npm run lint:rules`。
+  - 硬失败：`transition: all`；core 里出现**非中性**色值（`rgba(0,0,0,x)` / `rgba(255,255,255,x)` / `#000` / `#fff` 放行，其它 hex、彩色 rgb/hsl 一律拒）。
+  - 软提示：单条过渡/动画 > 300ms（`--bm-dur-beat` 428ms 是刻意节拍）。
+  - 为什么只查这两条：色值和 `all` 是**写了就一定是 bug**；手感、层级这类代码查不出来，硬凑规则只会逼人写假通过。
+
+### 修掉的两条真违规
+1. **`Button.tsx` seal 变体把朱砂投影写死在 core**：`rgba(185,58,58,0.35)` → `var(--bm-seal-shadow,transparent)`；四个主题块（theme-ink 明/暗、theme-neutral 明/暗）各补 `--bm-seal-shadow`。**色值归主题，core 只留槽位。**
+2. **`Motion.tsx` 的 `NoticeStack` 条目 div 自己在 `style` 里写 transition，却没挂 `bm-motion`**：`transitions.css` 的 reduced-motion 兜底只命中 `.bm-motion` 及其子孙，漏了它 → 偏好减少动效时仍会补间。补 `className="bm-motion"`。
+
+### 踩的坑 / 发现
+- 产物层验证不能只 grep 字符串：`--bm-seal-shadow` 会因主题块一起进 CSS 而**假命中**。要确认 Tailwind 真的生成了任意值工具类，得在 dist 里找到 `.shadow-\[0_2px_6px_var\(--bm-seal-shadow\,transparent\)\]{--tw-shadow:…}` 这条规则本身（本次已确认生成）。
+
+### 已完成（可查证）
+- `npm run lint:rules` → OK（core 零品牌色、无 transition: all）
+- `npx tsc --noEmit -p tsconfig.json` → 干净
+- `npm run build` → studio 构建成功（2148 modules，CSS 128.86 kB）；dist 中 seal 阴影工具类已生成、四个主题各有 `--bm-seal-shadow`
+
+### 待办 / 下一步
+1. 剩余 33 个动效组件继续做时，新组件的动效一律走 `--bm-ease-spring` / `--bm-dur-fast` / `--bm-dur-beat`，`lint:rules` 会兜 >300ms。
+2. 可以把「含 transition 的组件必须挂 `bm-motion`」也做成检查（本轮是人工发现，静态判定可用「style 里有 transition 而 className 无 bm-motion」启发式，先不硬做，避免误报）。
+3. `check-ui-rules` 目前只扫 `packages/core/src`；theme 包暂不扫（theme 本来就该有颜色），若要扫主题，规则应改成「hex 必须在 theme.css 的 :root 块里」。
+
 ## 追加格式（以后每块功能完成后照这个写）
 
 ```

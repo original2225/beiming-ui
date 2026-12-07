@@ -24,6 +24,7 @@
   --bm-ring: rgba(37, 99, 235, 0.30);
   --bm-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
   --bm-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.10);
+  --bm-seal-shadow: 0 1px 3px rgba(0, 0, 0, 0.20);
   --bm-font-body: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
   --bm-font-display: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
@@ -48,6 +49,7 @@
   --bm-ring: rgba(59, 130, 246, 0.40);
   --bm-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   --bm-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.6);
+  --bm-seal-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
   --bm-font-body: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
   --bm-font-display: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
 }

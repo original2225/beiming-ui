@@ -225,6 +225,10 @@ export function NoticeStack({ items, max = 3, onDismiss, className = '' }: Notic
         return (
           <div
             key={n.id}
+            // 2026-12-08：这个 div 自己在 style 里写 transition，
+            // 但没挂 bm-motion —— transitions.css 的 reduced-motion 兜底
+            // 只命中 .bm-motion 及其子孙，漏了它。补上类名，偏好减少动效时直接到终态。
+            className="bm-motion"
             style={{
               transform: settled ? `translateY(${depth * 3}px) scale(${1 - depth * 0.015})` : 'translateY(-8px) scale(0.96)',
               opacity: settled ? 1 - depth * 0.14 : 0,

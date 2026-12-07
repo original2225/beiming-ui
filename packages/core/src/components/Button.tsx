@@ -133,7 +133,7 @@ export function Button({
     seal:
       'bg-[var(--bm-danger)] text-white -rotate-2 ' +
       'tracking-wider ' +
-      'shadow-[0_2px_6px_rgba(185,58,58,0.35)] ' +
+      'shadow-[0_2px_6px_var(--bm-seal-shadow,transparent)] ' +
       'hover:rotate-0 hover:scale-[1.02] ' +
       'focus-visible:ring-2 focus-visible:ring-[var(--bm-danger)]',
     // 文字按钮：不带高度与左右内边距，避免与 SIZE 打架

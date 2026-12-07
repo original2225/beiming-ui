@@ -10,7 +10,8 @@
   ],
   "scripts": {
     "dev": "npm run dev -w studio",
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run lint:rules && npm run build --workspaces --if-present",
+    "lint:rules": "node scripts/check-ui-rules.mjs",
     "build:registry": "node scripts/build-registry.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
