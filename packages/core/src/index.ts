@@ -42,5 +42,17 @@ export type { FlipSurfaceProps, FlipVariant } from './components/FlipSurface'
 export { CopyChip, NoticeStack, SegmentRing } from './components/Motion'
 export type { CopyChipProps, NoticeItem, NoticeStackProps, SegmentRingProps } from './components/Motion'
 
+/* 页面级滚动编排（视差 / 吸顶导航 / 滚动渐现 / 悬停菜单 / 开场揭开 /
+ * 跑马灯 / 横向滚动 / 遮罩展开 / 滚动叙事）—— 与微交互分开，见 ScrollMotion.tsx 头注释 */
+export {
+  Parallax, StickyHeader, RevealOnScroll, HoverMenu, IntroOverlay,
+  Marquee, HorizontalScroll, MaskReveal, ScrollNarrative,
+} from './components/ScrollMotion'
+export type {
+  ParallaxProps, StickyHeaderProps, RevealOnScrollProps,
+  HoverMenuItem, HoverMenuProps, IntroOverlayProps, MarqueeProps,
+  HorizontalScrollProps, MaskDirection, MaskRevealProps, ScrollNarrativeProps,
+} from './components/ScrollMotion'
+
 export { themeToCss, themesToCss } from './tokens'
 export type { ThemeTokens, ThemeDefinition } from './tokens'

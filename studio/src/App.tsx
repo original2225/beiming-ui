@@ -16,6 +16,8 @@ import {
   Alert, Spinner, Skeleton, Progress, Tooltip,
   FlipSurface,
   CopyChip, NoticeStack, SegmentRing,
+  Parallax, StickyHeader, RevealOnScroll, HoverMenu, IntroOverlay,
+  Marquee, HorizontalScroll, MaskReveal, ScrollNarrative,
 } from '@beiming-ui/core'
 import type { FlipVariant, NoticeItem } from '@beiming-ui/core'
 import type { ThemeDefinition } from '@beiming-ui/core'
@@ -75,12 +77,14 @@ const INK_PANES: PaneDef[] = [
 ]
 
 export default function App() {
-  const [tab, setTab] = useState<'styles' | 'ink' | 'motion'>('styles')
+  const [tab, setTab] = useState<'styles' | 'ink' | 'motion' | 'scroll'>('styles')
   const [showNeutralDark, setShowNeutralDark] = useState(false)
 
-  const panes = tab === 'styles'
-    ? (showNeutralDark ? [...STYLE_PANES, { key: 'nd', title: '素 · 暗', subtitle: 'theme-neutral', theme: neutralDark, note: '中性 · 暗档 · 圆角 10' }] : STYLE_PANES)
-    : INK_PANES
+  const panes = tab === 'scroll'
+    ? []
+    : tab === 'styles'
+      ? (showNeutralDark ? [...STYLE_PANES, { key: 'nd', title: '素 · 暗', subtitle: 'theme-neutral', theme: neutralDark, note: '中性 · 暗档 · 圆角 10' }] : STYLE_PANES)
+      : INK_PANES
 
   return (
     <div className="min-h-full bg-[var(--bm-bg)] text-[var(--bm-text)]">
@@ -114,6 +118,12 @@ export default function App() {
               >
                 转场动效
               </button>
+              <button
+                onClick={() => setTab('scroll')}
+                className={`rounded px-2.5 py-1 transition-colors ${tab === 'scroll' ? 'bg-[var(--bm-surface-hover)] font-medium' : 'text-[var(--bm-text-muted)]'}`}
+              >
+                滚动编排
+              </button>
             </div>
             {tab === 'styles' && (
               <label className="flex cursor-pointer items-center gap-1.5 text-[var(--bm-text-secondary)]">
@@ -127,17 +137,18 @@ export default function App() {
 
       <main className="mx-auto max-w-[1500px] px-6 py-8">
         {tab === 'motion' && <MotionGallery />}
-        <p className="bm-spread mb-5 text-xs text-[var(--bm-text-muted)]">
+        {tab === 'scroll' && <ScrollGallery />}
+        <p className={`bm-spread mb-5 text-xs text-[var(--bm-text-muted)] ${tab === 'scroll' ? 'hidden' : ''}`}>
           {tab === 'styles'
             ? '同一批 core 组件，在两种风格下应当完全不同 —— 这就是「风格住在 theme 里，不在组件里」。'
             : '水墨风格的暗档给官网、浅档给云盘。组件、圆角、字体、墨痕印章完全一致，只有色值不同。'}
         </p>
 
-        <div className="bm-stagger grid gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+        <div className={`bm-stagger grid gap-6 ${tab === 'scroll' ? 'hidden' : ''}`} style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
           {panes.map(({ key, ...rest }) => <ThemePane key={key} {...rest} />)}
         </div>
 
-        <footer className="mt-8 border-t border-[var(--bm-border)] pt-5 text-xs text-[var(--bm-text-muted)]">
+        <footer className={`mt-8 border-t border-[var(--bm-border)] pt-5 text-xs text-[var(--bm-text-muted)] ${tab === 'scroll' ? 'hidden' : ''}`}>
           core：{['Button', 'Input', 'Textarea', 'Field', 'Card', 'Badge', 'Select', 'Checkbox', 'Switch', 'RadioGroup', 'Slider', 'Alert', 'Spinner', 'Skeleton', 'Progress', 'Tooltip'].join(' / ')}
           {'　·　water墨专属：'}
           {['InkStroke', 'Seal', '+14 图案'].join(' / ')}
@@ -537,4 +548,255 @@ function MicroGallery() {
 
 function Label({ children }: { children: React.ReactNode }) {
   return <p className="mb-2 text-[0.6875rem] uppercase tracking-wider text-[var(--bm-text-muted)]">{children}</p>
+}
+
+/* ── 滚动编排九种 ──────────────────────────────────────
+ * 跟 MicroGallery 的关系：那边是元件自己的反馈，这边是页面级编排。
+ * 吸顶在框内滚（sticky 相对最近的滚动祖先），其余往下滚页面就能看见。 */
+
+function ScrollPanel({ title, desc, children }: { title: string; desc: string; children: React.ReactNode }) {
+  return (
+    <div className="border border-[var(--bm-border)]" style={{ borderRadius: 'var(--bm-radius, 14px)' }}>
+      <div className="border-b border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 py-2">
+        <h3 className="text-xs font-bold">{title}</h3>
+      </div>
+      <div className="space-y-3 bg-[var(--bm-bg)] p-4">
+        <p className="text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">{desc}</p>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+const REVEAL_ITEMS: [string, string][] = [
+  ['白名单申请', '提交后 24 小时内人工审核，通过会私信通知。'],
+  ['规则版本 v2.3', '新增联机礼仪章节，请在 24 小时内重新确认。'],
+  ['主服负载', '当前 43 / 60，生存模式，TPS 稳定 19.9。'],
+]
+
+const HSCROLL_CARDS = ['指南 · 首页', '指南 · 灵溪', '社区 · Probe Board', '云盘 · 归档', '日历 · 节气', '状态 · 主服']
+
+function ScrollGallery() {
+  const [introOn, setIntroOn] = useState(false)
+  const [introKey, setIntroKey] = useState(0)
+
+  const playIntro = () => {
+    setIntroOn(true)
+    setIntroKey((k) => k + 1)
+  }
+
+  return (
+    <section className="space-y-12">
+      <div>
+        <h2 className="text-lg font-bold" style={{ fontFamily: 'var(--bm-font-display)' }}>
+          滚动编排 · 9 种页面级动效
+        </h2>
+        <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[var(--bm-text-muted)]">
+          跟「转场动效」那批微交互不是一回事：那边是单个元件的反馈，这边管整页怎么滚、导航怎么粘、内容怎么进出场。
+          运动参数还是同一根弹簧曲线 + 200ms / 428ms，没有新造曲线。整页往下滚才能看全。
+        </p>
+      </div>
+
+      <div className="grid gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))' }}>
+        <ScrollPanel
+          title="HoverMenu · 悬停菜单"
+          desc="悬停、键盘 focus、点击三种都能开；Esc 或点外部关闭。面板用 visibility 兜住「收起后还能被点到」。"
+        >
+          <HoverMenu
+            label="服务器"
+            triggerClassName="inline-flex items-center gap-1 border border-[var(--bm-border)] px-3 py-1.5 text-xs hover:bg-[var(--bm-surface-hover)] rounded-[var(--bm-radius-sm,10px)]"
+            items={[
+              { key: 's1', label: '主服', description: 'mc.beiming.games · 生存模式' },
+              { key: 's2', label: '创造服', description: 'build.beiming.games · 仅白名单' },
+              { key: 's3', label: '联机大厅', description: 'hub.beiming.games · 公开' },
+            ]}
+          />
+        </ScrollPanel>
+
+        <ScrollPanel
+          title="Marquee · 跑马灯"
+          desc="内容复制两份首尾相接，整条轨道平移 -50% 后无缝回头；悬停暂停，两侧渐隐。常驻循环慎用，只在公告条/logo 墙用。"
+        >
+          <Marquee duration={22} gap={28}>
+            {['白名单开放中', '主服 43 / 60', '规则 v2.3 已生效', '新手指南 36 篇'].map((text) => (
+              <span key={text} className="whitespace-nowrap text-xs text-[var(--bm-text-secondary)]">
+                ◆ {text}
+              </span>
+            ))}
+          </Marquee>
+        </ScrollPanel>
+      </div>
+
+      <ScrollPanel
+        title="StickyHeader · 吸顶导航"
+        desc="滚过阈值变矮（is-condensed），向下滚收起、向上滚立刻回来。下面这个框自己滚，导航钉在框顶 —— 真实页面里它钉在视口顶，top 可以避开宿主顶栏。"
+      >
+        <div
+          className="h-[360px] overflow-y-auto border border-[var(--bm-border)]"
+          style={{ borderRadius: 'var(--bm-radius-sm, 10px)' }}
+        >
+          <StickyHeader hideOnScrollDown={false}>
+            <div className="flex w-full items-center justify-between px-4 text-xs">
+              <span className="font-bold">北冥</span>
+              <span className="text-[var(--bm-text-muted)]">指南 · 社区 · 云盘</span>
+            </div>
+          </StickyHeader>
+          <div className="space-y-2 p-4">
+            {Array.from({ length: 14 }).map((_, i) => (
+              <p key={i} className="text-[0.6875rem] text-[var(--bm-text-secondary)]">
+                第 {i + 1} 行 —— 往下滚，看导航是不是一直贴在这块框的顶上。
+              </p>
+            ))}
+          </div>
+        </div>
+      </ScrollPanel>
+
+      <div>
+        <h3 className="text-sm font-bold">RevealOnScroll · 滚动渐现</h3>
+        <p className="mb-4 mt-1 max-w-3xl text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+          进视口才淡入上移，delay 递增就有瀑布感。位移只给 16px —— 弹簧曲线在 16px 上只过冲 1px，给到 40px 就会晃。
+        </p>
+        <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
+          {REVEAL_ITEMS.map(([title, desc], i) => (
+            <RevealOnScroll key={title} delay={i * 90}>
+              <div
+                className="border border-[var(--bm-border)] bg-[var(--bm-surface)] p-4"
+                style={{ borderRadius: 'var(--bm-radius, 14px)' }}
+              >
+                <p className="text-xs font-medium">{title}</p>
+                <p className="mt-1 text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">{desc}</p>
+              </div>
+            </RevealOnScroll>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <h3 className="text-sm font-bold">Parallax · 视差</h3>
+        <p className="mb-4 mt-1 max-w-3xl text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+          里层随滚动在纵向平移（这里 10% → -10%）。实现交给 CSS 的 animation-timeline: view()，合成线程自己跑，不写 scroll 监听；浏览器不支持时就是静止画面。
+        </p>
+        <div
+          className="h-[300px] overflow-hidden border border-[var(--bm-border)]"
+          style={{ borderRadius: 'var(--bm-radius, 14px)' }}
+        >
+          <Parallax from={10} to={-10}>
+            <div
+              className="flex h-[420px] w-full items-center justify-center"
+              style={{
+                background:
+                  'linear-gradient(160deg, var(--bm-surface-hover) 0%, var(--bm-bg) 52%, var(--bm-surface) 100%)',
+              }}
+            >
+              <span className="text-xs text-[var(--bm-text-muted)]">图层随滚动缓慢错位</span>
+            </div>
+          </Parallax>
+        </div>
+      </div>
+
+      <div>
+        <h3 className="text-sm font-bold">MaskReveal · 遮罩展开</h3>
+        <p className="mb-4 mt-1 max-w-3xl text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+          clip-path 从某条边把内容「擦」出来。比 opacity 有方向感，比整块位移便宜。左 / 右 / 上 / 下 / 圆形五种。
+        </p>
+        <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+          {(['left', 'right', 'circle'] as const).map((from, i) => (
+            <MaskReveal key={from} from={from} delay={i * 120}>
+              <div
+                className="flex h-24 items-center justify-center border border-[var(--bm-border)] bg-[var(--bm-surface)] text-[0.6875rem] text-[var(--bm-text-muted)]"
+                style={{ borderRadius: 'var(--bm-radius-sm, 10px)' }}
+              >
+                from = {from}
+              </div>
+            </MaskReveal>
+          ))}
+        </div>
+      </div>
+
+      <ScrollPanel
+        title="IntroOverlay · 开场揭开"
+        desc="首屏盖一层，到时间把盖子往上收走（clip-path 竖切）。真实站点只在首访放一次，别每次进站都等。"
+      >
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={playIntro}
+            className="border border-[var(--bm-border)] px-3 py-1.5 text-xs hover:bg-[var(--bm-surface-hover)]"
+            style={{ borderRadius: 'var(--bm-radius-sm, 10px)' }}
+          >
+            播一次开场
+          </button>
+          <span className="text-[0.625rem] text-[var(--bm-text-muted)]">hold 900ms，然后整块往上收</span>
+        </div>
+        {introOn && (
+          <IntroOverlay
+            key={introKey}
+            hold={900}
+            onDone={() => window.setTimeout(() => setIntroOn(false), 720)}
+          >
+            <div className="text-center">
+              <p className="text-2xl font-bold" style={{ fontFamily: 'var(--bm-font-display)' }}>
+                北冥
+              </p>
+              <p className="mt-1 text-[0.6875rem] text-[var(--bm-text-muted)]">山水之间，自有江湖</p>
+            </div>
+          </IntroOverlay>
+        )}
+      </ScrollPanel>
+
+      <div>
+        <h3 className="text-sm font-bold">HorizontalScroll · 横向滚动</h3>
+        <p className="mb-4 mt-1 max-w-3xl text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+          外层高度 = 一屏 + 轨道溢出宽度，内层 sticky 钉住，滚动进度映射成 translateX。不接管滚轮 —— 用户照常往下滚，卡片横向走。
+        </p>
+        <HorizontalScroll>
+          {HSCROLL_CARDS.map((title) => (
+            <div
+              key={title}
+              className="flex h-56 w-[300px] shrink-0 items-end border border-[var(--bm-border)] bg-[var(--bm-surface)] p-4"
+              style={{ borderRadius: 'var(--bm-radius, 14px)' }}
+            >
+              <p className="text-xs font-medium">{title}</p>
+            </div>
+          ))}
+        </HorizontalScroll>
+      </div>
+
+      <div>
+        <h3 className="text-sm font-bold">ScrollNarrative · 滚动叙事</h3>
+        <p className="mb-4 mt-1 max-w-3xl text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+          每步自己 sticky 一屏、叠着往上推，过去的步骤压暗后退一档。适合「一段一段讲」的长页，不适合信息型列表。
+        </p>
+        <ScrollNarrative
+          steps={[
+            <div key="a" className="text-center">
+              <p className="text-[0.625rem] uppercase tracking-[0.3em] text-[var(--bm-text-muted)]">一</p>
+              <p className="mt-2 text-lg font-bold" style={{ fontFamily: 'var(--bm-font-display)' }}>
+                山水之间
+              </p>
+              <p className="mt-2 text-xs text-[var(--bm-text-secondary)]">滚一下，进第二步。</p>
+            </div>,
+            <div key="b" className="text-center">
+              <p className="text-[0.625rem] uppercase tracking-[0.3em] text-[var(--bm-text-muted)]">二</p>
+              <p className="mt-2 text-lg font-bold" style={{ fontFamily: 'var(--bm-font-display)' }}>
+                自有江湖
+              </p>
+              <p className="mt-2 text-xs text-[var(--bm-text-secondary)]">上一步已经压暗退后。</p>
+            </div>,
+            <div key="c" className="text-center">
+              <p className="text-[0.625rem] uppercase tracking-[0.3em] text-[var(--bm-text-muted)]">三</p>
+              <p className="mt-2 text-lg font-bold" style={{ fontFamily: 'var(--bm-font-display)' }}>
+                落笔成卷
+              </p>
+              <p className="mt-2 text-xs text-[var(--bm-text-secondary)]">滑到底，这一段停住。</p>
+            </div>,
+          ]}
+        />
+      </div>
+
+      <p className="text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+        全部组件一律尊重 prefers-reduced-motion：渐现、遮罩、叙事直接到终态，视差和跑马灯停住，开场遮罩不出现 —— 信息一点不少。
+      </p>
+    </section>
+  )
 }

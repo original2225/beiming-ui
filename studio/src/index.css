@@ -10,6 +10,7 @@
 @source "../../packages/theme-neutral/src";
 
 @import "@beiming-ui/core/transitions.css";
+@import "@beiming-ui/core/scroll-motion.css";
 @import "@beiming-ui/theme-ink/theme.css";
 @import "@beiming-ui/theme-neutral/theme.css";
 

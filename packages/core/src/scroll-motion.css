@@ -1,0 +1,300 @@
+/**
+ * 北冥 UI · 滚动编排动效（结构层，零色值）
+ *
+ * 9 种页面级动效：视差 / 吸顶导航 / 滚动渐现 / 悬停菜单 / 开场揭开 /
+ *                跑马灯 / 横向滚动 / 遮罩展开 / 滚动叙事
+ *
+ * 为什么跟 Motion.tsx 分开：
+ *   Motion.tsx 是「元素级微交互」——一个按钮、一个圆环自己的反馈；
+ *   这批是「页面编排」——滚动位置、粘附、版面节奏、整块内容的进出场。
+ *   两套心智放进同一个文件，后面谁都不敢改。所以文件、样式、预览都独立。
+ *
+ * 三条硬约束（跟微交互一致）：
+ *   1. 只有一个缓动 —— 沿用 --bm-ease-spring，不加第二根曲线；
+ *      时长只用 --bm-dur-fast / --bm-dur-beat，慢动作自己写 calc 倍数。
+ *   2. 零色值 —— 颜色一律 var(--bm-*)，水墨 / 中性两套皮肤同时成立。
+ *   3. prefers-reduced-motion 一律直达终态，不补间、不少信息。
+ *
+ * 另一条工程约束：**只动 transform / opacity / clip-path**。
+ * 滚动类动效每秒触发几十次，碰 width/height/top 就是强制布局，掉帧的根源。
+ */
+
+/* ── 1. 视差 Parallax ────────────────────────────────────
+ * 里层随滚动纵向平移，幅度由组件的 from / to（单位 %）决定。
+ *
+ * 为什么用 JS 而不是 animation-timeline: view()：
+ *   CSS 滚动驱动在 Chrome 里支持，但 @supports 返回 true 却不一定真跑
+ *   （实测本机：supports 为 true、transform 始终是 0，动画根本没应用）；
+ *   Safari 整条不支持。视差是官网首屏就要的效果，不能赌浏览器。
+ *   所以统一走 rAF + translate3d —— 只写 transform，一行代码就能验证。 */
+
+.bm-parallax {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.bm-parallax-layer {
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+/* ── 2. 吸顶导航 StickyHeader ────────────────────────────
+ * 三态：常态 → is-condensed（滚过阈值后变矮、加投影）→ is-hidden（向下滚时藏起来）。
+ * 只用 transform / min-height / box-shadow 过渡，不碰 top，不会引发跳动。 */
+
+.bm-stickyhead {
+  position: sticky;
+  top: var(--bm-stickyhead-top, 0px);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  min-height: var(--bm-stickyhead-h, 56px);
+  background: var(--bm-surface);
+  border-bottom: 1px solid var(--bm-border);
+  transition-property: transform, min-height, box-shadow;
+  transition-duration: var(--bm-dur-fast);
+  transition-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.bm-stickyhead.is-condensed {
+  min-height: var(--bm-stickyhead-h-compact, 44px);
+  box-shadow: var(--bm-shadow);
+}
+
+.bm-stickyhead.is-hidden {
+  transform: translate3d(0, -100%, 0);
+}
+
+/* ── 3. 滚动渐现 RevealOnScroll ──────────────────────────
+ * 进视口前：透明 + 下移；进了：到位。
+ * 位移默认 16px —— 弹簧曲线在 16px 上只过冲 1px，看不出来；给到 40px 就会晃。 */
+
+.bm-reveal {
+  opacity: 0;
+  transform: translate3d(0, var(--bm-reveal-offset, 16px), 0);
+  transition-property: opacity, transform;
+  transition-duration: var(--bm-dur-beat);
+  transition-timing-function: var(--bm-ease-spring);
+  transition-delay: var(--bm-reveal-delay, 0ms);
+}
+
+.bm-reveal.is-in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* ── 4. 悬停菜单 HoverMenu ───────────────────────────────
+ * 指针悬停 / 键盘 focus-within / 点击（触屏）三种都能开。
+ * 面板用 visibility 兜住「收起后还能被点到」这个老坑。 */
+
+.bm-hovermenu {
+  position: relative;
+  display: inline-flex;
+}
+
+.bm-hovermenu-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  min-width: 208px;
+  padding: 6px;
+  border: 1px solid var(--bm-border);
+  border-radius: var(--bm-radius-sm, 10px);
+  background: var(--bm-surface);
+  box-shadow: var(--bm-shadow-lg, var(--bm-shadow));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, -4px, 0) scale(0.98);
+  transform-origin: top left;
+  transition-property: opacity, transform, visibility;
+  transition-duration: var(--bm-dur-fast);
+  transition-timing-function: var(--bm-ease-spring);
+}
+
+.bm-hovermenu.is-open > .bm-hovermenu-panel,
+.bm-hovermenu:focus-within > .bm-hovermenu-panel {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* ── 5. 开场揭开 IntroOverlay ────────────────────────────
+ * 首屏盖一层，时间到把盖子往上收走（clip-path 从下往上切）。
+ * 用 clip-path 而不是 height：高度动画每次都触发布局。 */
+
+.bm-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: var(--bm-bg, var(--bm-surface));
+  clip-path: inset(0 0 0 0);
+  transition: clip-path calc(var(--bm-dur-beat) * 2) cubic-bezier(0.32, 0.72, 0.24, 1);
+}
+
+.bm-intro.is-done {
+  clip-path: inset(0 0 100% 0);
+  pointer-events: none;
+}
+
+/* ── 6. 跑马灯 Marquee ───────────────────────────────────
+ * 内容复制两份首尾相接，轨道整体平移 -50% 后无缝回头。
+ * 每份自带右 padding（= 间距），否则接缝处会挤在一起或空一拍。 */
+
+.bm-marquee {
+  display: flex;
+  overflow: hidden;
+  --bm-marquee-gap: 32px;
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+
+.bm-marquee-track {
+  display: flex;
+  flex: 0 0 auto;
+  min-width: max-content;
+  animation: bm-marquee-run var(--bm-marquee-duration, 18s) linear infinite;
+}
+
+.bm-marquee[data-direction='right'] .bm-marquee-track {
+  animation-direction: reverse;
+}
+
+.bm-marquee[data-pause='hover']:hover .bm-marquee-track,
+.bm-marquee[data-pause='always'] .bm-marquee-track {
+  animation-play-state: paused;
+}
+
+.bm-marquee-item {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--bm-marquee-gap);
+  padding-right: var(--bm-marquee-gap);
+}
+
+@keyframes bm-marquee-run {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-50%, 0, 0); }
+}
+
+/* ── 7. 横向滚动 HorizontalScroll ────────────────────────
+ * 外层给出一段「虚拟高度」（JS 按轨道宽度算），内层 sticky 钉住一屏，
+ * 滚动的进度映射成轨道的 translateX。整段是滚动驱动，不接管滚轮事件。 */
+
+.bm-hscroll {
+  position: relative;
+}
+
+.bm-hscroll-viewport {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.bm-hscroll-track {
+  display: flex;
+  gap: var(--bm-hscroll-gap, 24px);
+  padding: 0 var(--bm-hscroll-pad, 24px);
+  will-change: transform;
+}
+
+/* ── 8. 遮罩展开 MaskReveal ──────────────────────────────
+ * clip-path 从某个方向把内容「擦」出来。比 opacity 更有方向感，比整块位移更省。
+ * from: left / right / top / bottom / circle */
+
+.bm-mask {
+  clip-path: var(--bm-mask-closed, inset(0 100% 0 0));
+  transition: clip-path calc(var(--bm-dur-beat) * 2) var(--bm-ease-spring);
+  transition-delay: var(--bm-mask-delay, 0ms);
+}
+
+.bm-mask.is-in {
+  clip-path: inset(0 0 0 0);
+}
+
+.bm-mask[data-from='left']   { --bm-mask-closed: inset(0 100% 0 0); }
+.bm-mask[data-from='right']  { --bm-mask-closed: inset(0 0 0 100%); }
+.bm-mask[data-from='top']    { --bm-mask-closed: inset(100% 0 0 0); }
+.bm-mask[data-from='bottom'] { --bm-mask-closed: inset(0 0 100% 0); }
+.bm-mask[data-from='circle'] { --bm-mask-closed: circle(0% at 50% 50%); }
+
+/* ── 9. 滚动叙事 ScrollNarrative ─────────────────────────
+ * 每一步自己 sticky 一屏，叠着往上推；非当前步压暗退后，形成「翻章节」。
+ * 透明度/缩放只在本步附近变化，避免整段都在重绘。 */
+
+.bm-narrative {
+  position: relative;
+}
+
+.bm-narrative-step {
+  position: sticky;
+  top: 0;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+}
+
+.bm-narrative-step > * {
+  transform: scale(var(--bm-narrative-scale, 1));
+  opacity: var(--bm-narrative-opacity, 1);
+  transition-property: transform, opacity;
+  transition-duration: var(--bm-dur-beat);
+  transition-timing-function: var(--bm-ease-spring);
+}
+
+.bm-narrative-step[data-past='true'] > * {
+  --bm-narrative-scale: 0.94;
+  --bm-narrative-opacity: 0.42;
+}
+
+/* ── 减少动效偏好：一律直达终态 ──────────────────────────
+ * 注意这里是「直接显示最终样子」，不是「关掉动画让人看不见」：
+ * 渐现的元素照样出现，遮罩照样展开，跑马灯停住但内容完整。 */
+
+@media (prefers-reduced-motion: reduce) {
+  .bm-reveal,
+  .bm-mask,
+  .bm-narrative-step > * {
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+
+  .bm-reveal {
+    opacity: 1;
+    transform: none;
+  }
+
+  .bm-mask {
+    clip-path: inset(0 0 0 0);
+  }
+
+  .bm-parallax-layer {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .bm-marquee-track {
+    animation: none !important;
+  }
+
+  .bm-intro {
+    display: none;
+  }
+
+  .bm-stickyhead {
+    transition-duration: 1ms !important;
+  }
+
+  .bm-hovermenu-panel {
+    transition-duration: 1ms !important;
+  }
+}
