@@ -8,15 +8,16 @@
  * 布局：上面一排是「同一组件 × 两种风格」，下面一排是「水墨风格 × 两档明暗」。
  */
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Plus, ArrowRight, Download, Trash2, Search } from 'lucide-react'
 import {
   Button, Input, Field, Card, Badge,
   Select, Checkbox, Switch, RadioGroup, Slider,
   Alert, Spinner, Skeleton, Progress, Tooltip,
   FlipSurface,
+  CopyChip, NoticeStack, SegmentRing,
 } from '@beiming-ui/core'
-import type { FlipVariant } from '@beiming-ui/core'
+import type { FlipVariant, NoticeItem } from '@beiming-ui/core'
 import type { ThemeDefinition } from '@beiming-ui/core'
 import {
   ink, rice, InkStroke, Seal,
@@ -423,7 +424,114 @@ function MotionGallery() {
         绕边转 180° 后必须补同轴向位移把纸拉回原位（绕上边框 → <code>rotateX(-180deg) translateY(-100%)</code>，
         绕左边框 → <code>rotateY(-180deg) translateX(-100%)</code>，绕右边框 → <code>translateX(100%)</code>；符号与直觉相反，别照字面推），且位移要写在 rotate 之后。
       </p>
+
+      <MicroGallery />
     </section>
+  )
+}
+
+/* ── 微交互三件套 ──────────────────────────────────────
+ * 从「36 个 UI 动效」里挑出来、官网天天看得见的三个。
+ * 三段都用同一根 --bm-ease-spring、两个时长，不再各自发明曲线。 */
+
+const NOTICE_POOL: NoticeItem[] = [
+  { id: 'n1', title: '入服申请已通过', description: '你的白名单已生效，可以进主服了。', tone: 'success' },
+  { id: 'n2', title: '规则版本更新到 v2.3', description: '请在 24 小时内重新确认。', tone: 'warning' },
+  { id: 'n3', title: '主服在线人数超过 40', description: '当前 43 / 60，生存模式。', tone: 'info' },
+  { id: 'n4', title: '你的举报已处理', description: '对方已被禁言 30 分钟。', tone: 'success' },
+]
+
+function MicroGallery() {
+  const [tick, setTick] = useState(0)
+  const [notes, setNotes] = useState<NoticeItem[]>([NOTICE_POOL[0]])
+  const [pct, setPct] = useState(42)
+  // key 必须单调递增：拿 n.length 当 id 会跟已有 id 撞，React 撞 key 会把旧节点也留在 DOM 里
+  const seq = useRef(1)
+
+  return (
+    <div className="mt-8 grid gap-6" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
+      {/* CopyChip */}
+      <div className="border border-[var(--bm-border)]" style={{ borderRadius: 'var(--bm-radius, 14px)' }}>
+        <div className="border-b border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 py-2">
+          <h3 className="text-xs font-bold">CopyChip · 复制完成</h3>
+        </div>
+        <div className="space-y-3 bg-[var(--bm-bg)] p-4">
+          <p className="text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+            点一下真复制。图标从叠框描成勾，标签上下换成「已复制」——两行字叠在同一个格子里，
+            换字时按钮宽度纹丝不动。
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <CopyChip text="mc.beiming.games" label="复制服务器地址" />
+            <CopyChip text="https://api.beiming.games/v1" copiedLabel="已复制链接" />
+          </div>
+          <p className="text-[0.625rem] text-[var(--bm-text-muted)]">
+            当前值：{pct}% —「已复制」保持 1.6s 后自己回去
+          </p>
+        </div>
+      </div>
+
+      {/* NoticeStack */}
+      <div className="border border-[var(--bm-border)]" style={{ borderRadius: 'var(--bm-radius, 14px)' }}>
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 py-2">
+          <h3 className="text-xs font-bold">NoticeStack · 通知堆叠</h3>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => setNotes((n) => {
+                const i = seq.current++
+                return [...n, { ...NOTICE_POOL[i % NOTICE_POOL.length], id: `u${i}` }]
+              })}
+              className="border border-[var(--bm-border)] px-2 py-0.5 text-[0.6875rem] hover:bg-[var(--bm-surface-hover)]"
+              style={{ borderRadius: 'var(--bm-radius-sm, 10px)' }}
+            >
+              推一条
+            </button>
+            <button
+              type="button"
+              onClick={() => setNotes([])}
+              className="border border-[var(--bm-border)] px-2 py-0.5 text-[0.6875rem] hover:bg-[var(--bm-surface-hover)]"
+              style={{ borderRadius: 'var(--bm-radius-sm, 10px)' }}
+            >
+              清空
+            </button>
+          </div>
+        </div>
+        <div className="bg-[var(--bm-bg)] p-4">
+          {notes.length === 0 ? (
+            <p className="py-6 text-center text-[0.6875rem] text-[var(--bm-text-muted)]">推一条看看 —— 新的压在上面，旧的缩小让位</p>
+          ) : (
+            <NoticeStack items={notes} onDismiss={(id) => setNotes((n) => n.filter((x) => x.id !== id))} />
+          )}
+        </div>
+      </div>
+
+      {/* SegmentRing */}
+      <div className="border border-[var(--bm-border)]" style={{ borderRadius: 'var(--bm-radius, 14px)' }}>
+        <div className="border-b border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 py-2">
+          <h3 className="text-xs font-bold">SegmentRing · 分段圆环</h3>
+        </div>
+        <div className="space-y-3 bg-[var(--bm-bg)] p-4">
+          <div className="flex items-center gap-4">
+            <SegmentRing value={pct} showLabel />
+            <SegmentRing value={pct} segments={12} size={44} thickness={3} tone="success" />
+            <SegmentRing value={pct} segments={36} size={44} thickness={3} gap={0.5} tone="warning" />
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={pct}
+            onChange={(e) => setPct(Number(e.target.value))}
+            onMouseUp={() => setTick((t) => t + 1)}
+            aria-label="圆环进度"
+            className="w-full accent-[var(--bm-accent)]"
+          />
+          <p className="text-[0.625rem] text-[var(--bm-text-muted)]">
+            拖动看逐段点亮：每段比前一段晚 14ms，扫过去而不是一起亮。{tick > 0 ? `已调 ${tick} 次` : ''}
+          </p>
+        </div>
+      </div>
+    </div>
   )
 }
 

@@ -20,6 +20,17 @@
  *   3. 容器绝不能 overflow:hidden —— 纸要能甩到卡片外面去。
  */
 
+/* ── 全库统一的运动参数（微交互组件只许用这三个） ──────
+   曲线只有一根。它在 1.0 处超调到 1.13，小图标上用会「弹得发飘」，
+   所以 CopyChip 这类图标把幅度压在 1.06 以内，卡片类才到 1.08。
+   时长只有两个：200ms 状态切换、428ms 入场/展开（140 拍/分的四拍）。 */
+
+:root {
+  --bm-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --bm-dur-fast: 200ms;
+  --bm-dur-beat: 428ms;
+}
+
 /* ── 通用骨架 ───────────────────────────────────────── */
 
 .bm-flip {
@@ -180,5 +191,14 @@
   .bm-flip-leaf,
   .bm-flip-face {
     transition-duration: 1ms !important;
+  }
+
+  /* 微交互组件：状态照样切换，只是不做补间——勾还是会出来，只是瞬间到位 */
+  .bm-motion *,
+  .bm-motion,
+  .bm-motion-seg {
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+    animation-duration: 1ms !important;
   }
 }

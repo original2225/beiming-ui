@@ -38,5 +38,9 @@ export type {
 export { FlipSurface } from './components/FlipSurface'
 export type { FlipSurfaceProps, FlipVariant } from './components/FlipSurface'
 
+/* 微交互（复制完成 / 通知堆叠 / 分段圆环） */
+export { CopyChip, NoticeStack, SegmentRing } from './components/Motion'
+export type { CopyChipProps, NoticeItem, NoticeStackProps, SegmentRingProps } from './components/Motion'
+
 export { themeToCss, themesToCss } from './tokens'
 export type { ThemeTokens, ThemeDefinition } from './tokens'
