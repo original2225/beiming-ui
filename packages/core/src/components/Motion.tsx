@@ -16,7 +16,7 @@
  * 零色值：颜色只从 --bm-* 槽位取，所以水墨和中性两套皮肤下都成立。
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import type { AlertTone } from './Feedback'
@@ -357,5 +357,135 @@ export function SegmentRing({
         </span>
       )}
     </span>
+  )
+}
+
+/* ─────────────── UnderlineTabs ───────────────
+ * 标签切换时下划线不是瞬移过去，而是「先伸出去、再收回来」：
+ *   位移用快曲线（240ms），宽度用慢半拍的弹簧（428ms）。
+ *   跨距大时左端先到、右端还在路上，线被拉长；随后宽度收拢回标签宽度。
+ *   眼睛一路跟着线走，所以不会「丢位置」。
+ *
+ * 两条来自实测的讲究：
+ *   1. 下划线要比文字宽（左右各 spread px）。等宽的话位移量太小，弹性看不出来。
+ *   2. 首帧不播过渡 —— 测量完成前宽度是 0，直接带 transition 会从 0 飞出来。 */
+
+export interface UnderlineTab {
+  key: string
+  label: ReactNode
+}
+
+export interface UnderlineTabsProps {
+  tabs: UnderlineTab[]
+  value: string
+  onChange: (key: string) => void
+  /** 下划线在文字外左右各伸出多少 px */
+  spread?: number
+  className?: string
+  tabClassName?: string
+}
+
+export function UnderlineTabs({
+  tabs,
+  value,
+  onChange,
+  spread = 10,
+  className = '',
+  tabClassName = '',
+}: UnderlineTabsProps) {
+  const listRef = useRef<HTMLDivElement | null>(null)
+  const markRef = useRef<HTMLSpanElement | null>(null)
+  const prevRef = useRef<{ left: number; width: number } | null>(null)
+  const firstRef = useRef(true)
+  const [ready, setReady] = useState(false)
+
+  /* 三段位移：起点 → 并集（先伸出去）→ 终点（再收回来）。
+     只改 left 不动 width 就只是平移；两端要各自跑，才看得见「拉长」。 */
+  const sync = useCallback(
+    (animate: boolean) => {
+      const list = listRef.current
+      const mark = markRef.current
+      if (!list || !mark) return
+
+      const active = list.querySelector<HTMLElement>('[data-active="true"]')
+      if (!active) return
+
+      const to = { left: active.offsetLeft - spread, width: active.offsetWidth + spread * 2 }
+      const from = prevRef.current
+      prevRef.current = to
+
+      const put = (name: string, px: number) => mark.style.setProperty(name, `${px}px`)
+
+      if (!animate || !from) {
+        put('--bm-mark-from-l', to.left)
+        put('--bm-mark-from-w', to.width)
+        put('--bm-mark-union-l', to.left)
+        put('--bm-mark-union-w', to.width)
+        put('--bm-mark-to-l', to.left)
+        put('--bm-mark-to-w', to.width)
+        mark.classList.remove('is-run')
+        return
+      }
+
+      const unionLeft = Math.min(from.left, to.left)
+      const unionRight = Math.max(from.left + from.width, to.left + to.width)
+
+      put('--bm-mark-from-l', from.left)
+      put('--bm-mark-from-w', from.width)
+      put('--bm-mark-union-l', unionLeft)
+      put('--bm-mark-union-w', unionRight - unionLeft)
+      put('--bm-mark-to-l', to.left)
+      put('--bm-mark-to-w', to.width)
+
+      // 同名动画不会自动重播：先摘 class，强排一次版，再挂回去
+      mark.classList.remove('is-run')
+      void mark.offsetWidth
+      mark.classList.add('is-run')
+    },
+    [spread],
+  )
+
+  useLayoutEffect(() => {
+    sync(!firstRef.current)
+    firstRef.current = false
+  }, [value, tabs.length, sync])
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setReady(true))
+    const list = listRef.current
+    const observer =
+      typeof ResizeObserver !== 'undefined' && list ? new ResizeObserver(() => sync(false)) : null
+    if (list) observer?.observe(list)
+    const onResize = () => sync(false)
+    window.addEventListener('resize', onResize)
+
+    return () => {
+      cancelAnimationFrame(frame)
+      observer?.disconnect()
+      window.removeEventListener('resize', onResize)
+    }
+  }, [sync])
+
+  return (
+    <div ref={listRef} className={`bm-underline-tabs ${className}`.trim()} role="tablist">
+      {tabs.map((tab) => (
+        <button
+          key={tab.key}
+          type="button"
+          role="tab"
+          aria-selected={tab.key === value}
+          data-active={tab.key === value ? 'true' : 'false'}
+          onClick={() => onChange(tab.key)}
+          className={['bm-underline-tab', tabClassName].filter(Boolean).join(' ')}
+        >
+          {tab.label}
+        </button>
+      ))}
+      <span
+        ref={markRef}
+        aria-hidden="true"
+        className={['bm-underline-mark', ready ? 'is-ready' : ''].join(' ')}
+      />
+    </div>
   )
 }

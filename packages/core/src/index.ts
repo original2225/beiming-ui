@@ -39,8 +39,11 @@ export { FlipSurface } from './components/FlipSurface'
 export type { FlipSurfaceProps, FlipVariant } from './components/FlipSurface'
 
 /* 微交互（复制完成 / 通知堆叠 / 分段圆环） */
-export { CopyChip, NoticeStack, SegmentRing } from './components/Motion'
-export type { CopyChipProps, NoticeItem, NoticeStackProps, SegmentRingProps } from './components/Motion'
+export { CopyChip, NoticeStack, SegmentRing, UnderlineTabs } from './components/Motion'
+export type {
+  CopyChipProps, NoticeItem, NoticeStackProps, SegmentRingProps,
+  UnderlineTab, UnderlineTabsProps,
+} from './components/Motion'
 
 /* 页面级滚动编排（视差 / 吸顶导航 / 滚动渐现 / 悬停菜单 / 开场揭开 /
  * 跑马灯 / 横向滚动 / 遮罩展开 / 滚动叙事）—— 与微交互分开，见 ScrollMotion.tsx 头注释 */

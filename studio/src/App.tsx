@@ -15,7 +15,7 @@ import {
   Select, Checkbox, Switch, RadioGroup, Slider,
   Alert, Spinner, Skeleton, Progress, Tooltip,
   FlipSurface,
-  CopyChip, NoticeStack, SegmentRing,
+  CopyChip, NoticeStack, SegmentRing, UnderlineTabs,
   Parallax, StickyHeader, RevealOnScroll, HoverMenu, IntroOverlay,
   Marquee, HorizontalScroll, MaskReveal, ScrollNarrative,
 } from '@beiming-ui/core'
@@ -456,6 +456,7 @@ function MicroGallery() {
   const [tick, setTick] = useState(0)
   const [notes, setNotes] = useState<NoticeItem[]>([NOTICE_POOL[0]])
   const [pct, setPct] = useState(42)
+  const [navTab, setNavTab] = useState('guides')
   // key 必须单调递增：拿 n.length 当 id 会跟已有 id 撞，React 撞 key 会把旧节点也留在 DOM 里
   const seq = useRef(1)
 
@@ -539,6 +540,33 @@ function MicroGallery() {
           />
           <p className="text-[0.625rem] text-[var(--bm-text-muted)]">
             拖动看逐段点亮：每段比前一段晚 14ms，扫过去而不是一起亮。{tick > 0 ? `已调 ${tick} 次` : ''}
+          </p>
+        </div>
+      </div>
+
+      {/* UnderlineTabs */}
+      <div className="border border-[var(--bm-border)]" style={{ borderRadius: 'var(--bm-radius, 14px)' }}>
+        <div className="border-b border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 py-2">
+          <h3 className="text-xs font-bold">UnderlineTabs · 弹性下划线</h3>
+        </div>
+        <div className="space-y-3 bg-[var(--bm-bg)] p-4">
+          <p className="text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+            位移用快曲线、宽度慢半拍：跨距大时线先被拉长再收拢，眼睛一路跟得住。
+            下划线比文字左右各宽 10px —— 等宽的话位移太小，弹性看不出来。
+          </p>
+          <UnderlineTabs
+            tabs={[
+              { key: 'home', label: '首页' },
+              { key: 'guides', label: '指南' },
+              { key: 'community', label: '社区' },
+              { key: 'drive', label: '云盘' },
+              { key: 'status', label: '状态' },
+            ]}
+            value={navTab}
+            onChange={setNavTab}
+          />
+          <p className="text-[0.625rem] text-[var(--bm-text-muted)]">
+            当前：{navTab} — 来回点，重点看跨两三个标签时线被拉长的那一下
           </p>
         </div>
       </div>

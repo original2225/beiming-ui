@@ -186,6 +186,69 @@
   box-shadow: -14px 10px 30px -12px rgba(0, 0, 0, 0.42);
 }
 
+/* ── 弹性下划线标签 UnderlineTabs ──────────────────────
+   位移用快曲线、宽度慢半拍：跨距大时线先被拉长、再收拢回标签宽度。
+   「一头快一头慢半拍」就是靠两个属性用两套时长做出来的，
+   不是一条曲线能表达的。 */
+
+.bm-underline-tabs {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  border-bottom: 1px solid var(--bm-border);
+}
+
+.bm-underline-tab {
+  padding: 8px 12px;
+  color: var(--bm-text-muted);
+  transition-property: color;
+  transition-duration: var(--bm-dur-fast);
+  transition-timing-function: ease;
+}
+
+.bm-underline-tab[data-active='true'] {
+  color: var(--bm-text);
+}
+
+.bm-underline-mark {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--bm-text);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(var(--bm-mark-to-l, 0px), 0, 0);
+  width: var(--bm-mark-to-w, 0px);
+}
+
+.bm-underline-mark.is-ready {
+  opacity: 1;
+}
+
+/* 起点 → 并集 → 终点：52% 那帧先把线拉到两端都在的位置，之后才收拢。
+   一条 transition 做不出来，因为宽度必须先变大再变小。 */
+.bm-underline-mark.is-run {
+  animation: bm-underline-run var(--bm-dur-beat) var(--bm-ease-spring) both;
+}
+
+@keyframes bm-underline-run {
+  0% {
+    transform: translate3d(var(--bm-mark-from-l), 0, 0);
+    width: var(--bm-mark-from-w);
+  }
+  52% {
+    transform: translate3d(var(--bm-mark-union-l), 0, 0);
+    width: var(--bm-mark-union-w);
+  }
+  100% {
+    transform: translate3d(var(--bm-mark-to-l), 0, 0);
+    width: var(--bm-mark-to-w);
+  }
+}
+
 /* ── 减少动效偏好：一律退化为直接切换，信息一点不少 ── */
 @media (prefers-reduced-motion: reduce) {
   .bm-flip-leaf,
@@ -194,6 +257,10 @@
   }
 
   /* 微交互组件：状态照样切换，只是不做补间——勾还是会出来，只是瞬间到位 */
+  .bm-underline-mark.is-run {
+    animation-duration: 1ms;
+  }
+  .bm-underline-mark,
   .bm-motion *,
   .bm-motion,
   .bm-motion-seg {
