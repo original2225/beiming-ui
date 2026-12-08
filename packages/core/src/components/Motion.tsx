@@ -673,3 +673,230 @@ export function Stagger({
     </div>
   )
 }
+
+/* ─────────────── Shimmer ───────────────
+ * 骨架屏占位条：底色 + 一道高光从左扫到右。
+ * 高光走 ::after 的 transform，不改 background-position —— 后者每帧重绘整条渐变。 */
+
+export interface ShimmerProps {
+  width?: number | string
+  height?: number | string
+  radius?: number | string
+  className?: string
+}
+
+export function Shimmer({ width = '100%', height = 12, radius = 6, className = '' }: ShimmerProps) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`bm-shimmer ${className}`.trim()}
+      style={{
+        width,
+        height,
+        borderRadius: radius,
+        // 底色写 inline 是有原因的：宿主或主题里若有一条 `background: <gradient>` 简写，
+        // 它会把 CSS 里的 background-color 一起重置掉，实测底色会变成透明。
+        // inline 的优先级压得住简写，颜色本身仍由 --bm-shimmer-base 决定，主题照样能改。
+        backgroundColor: 'var(--bm-shimmer-base, rgba(0, 0, 0, 0.08))',
+        backgroundImage: 'none',
+      }}
+    />
+  )
+}
+
+/* ─────────────── TextScramble ───────────────
+ * 进场时先是一串乱跳的字符，再逐个定格成真字。
+ * 每个字「定格」的时刻按索引均分整段时长，所以一定是左到右依次还原；
+ * 随机的只是「还没定格的位显示哪个字」。 */
+
+const SCRAMBLE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&*+-<>'
+
+export interface TextScrambleProps {
+  text: string
+  /** 整段多久还原完，默认 900ms */
+  duration?: number
+  /** 每多少 ms 换一批乱码，默认 45 */
+  tick?: number
+  chars?: string
+  className?: string
+}
+
+export function TextScramble({
+  text,
+  duration = 900,
+  tick = 45,
+  chars = SCRAMBLE_CHARS,
+  className = '',
+}: TextScrambleProps) {
+  const ref = useRef<HTMLSpanElement | null>(null)
+  const [display, setDisplay] = useState(text)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+
+    const reduce =
+      typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduce) {
+      setDisplay(text)
+      return
+    }
+
+    let timer = 0
+    const frames = Math.max(1, Math.round(duration / tick))
+
+    const run = () => {
+      let frame = 0
+      timer = window.setInterval(() => {
+        frame += 1
+        const settled = (text.length * frame) / frames
+        let out = ''
+        for (let i = 0; i < text.length; i += 1) {
+          const ch = text[i]
+          out += ch === ' ' || i < settled ? ch : chars[Math.floor(Math.random() * chars.length)]
+        }
+        setDisplay(out)
+        if (frame >= frames) {
+          window.clearInterval(timer)
+          setDisplay(text)
+        }
+      }, tick)
+    }
+
+    if (typeof IntersectionObserver === 'undefined') {
+      run()
+      return () => window.clearInterval(timer)
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            observer.disconnect()
+            run()
+          }
+        }
+      },
+      { threshold: 0.3 },
+    )
+    observer.observe(el)
+
+    return () => {
+      observer.disconnect()
+      window.clearInterval(timer)
+    }
+  }, [text, duration, tick, chars])
+
+  return (
+    <span ref={ref} className={`bm-scramble ${className}`.trim()}>
+      {display}
+    </span>
+  )
+}
+
+/* ─────────────── Typewriter ───────────────
+ * 一个字符接一个出现，打完停一下再删掉打下一行。
+ * 只适合 hero 文案和一句标语 —— 正文用它，读者会等得不耐烦。 */
+
+export interface TypewriterProps {
+  lines: string[]
+  /** 每个字符多少 ms，默认 55 */
+  speed?: number
+  /** 打完一行停多久，默认 1600 */
+  pause?: number
+  /** 是否循环，默认 true */
+  loop?: boolean
+  cursor?: boolean
+  className?: string
+}
+
+export function Typewriter({
+  lines,
+  speed = 55,
+  pause = 1600,
+  loop = true,
+  cursor = true,
+  className = '',
+}: TypewriterProps) {
+  const ref = useRef<HTMLSpanElement | null>(null)
+  const [shown, setShown] = useState('')
+  const [started, setStarted] = useState(false)
+  const linesKey = lines.join('\u0000')
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el || started) return
+
+    if (typeof IntersectionObserver === 'undefined') {
+      setStarted(true)
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            observer.disconnect()
+            setStarted(true)
+          }
+        }
+      },
+      { threshold: 0.3 },
+    )
+    observer.observe(el)
+
+    return () => observer.disconnect()
+  }, [started])
+
+  useEffect(() => {
+    if (!started || lines.length === 0) return
+
+    const reduce =
+      typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduce) {
+      setShown(lines.join(' / '))
+      return
+    }
+
+    let timer = 0
+    let index = 0
+    let count = 0
+    let deleting = false
+
+    const step = () => {
+      const current = lines[index] ?? ''
+      if (!deleting) {
+        count += 1
+        setShown(current.slice(0, count))
+        if (count >= current.length) {
+          if (!loop && index === lines.length - 1) return
+          deleting = true
+          timer = window.setTimeout(step, pause)
+          return
+        }
+        timer = window.setTimeout(step, speed)
+        return
+      }
+
+      count -= 1
+      setShown(current.slice(0, count))
+      if (count <= 0) {
+        deleting = false
+        index = (index + 1) % lines.length
+        timer = window.setTimeout(step, speed * 4)
+        return
+      }
+      timer = window.setTimeout(step, speed / 2)
+    }
+
+    timer = window.setTimeout(step, speed)
+    return () => window.clearTimeout(timer)
+  }, [started, linesKey, speed, pause, loop])
+
+  return (
+    <span ref={ref} className={`bm-typewriter ${className}`.trim()}>
+      {shown}
+      {cursor ? <span className="bm-type-cursor" aria-hidden="true" /> : null}
+    </span>
+  )
+}

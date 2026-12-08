@@ -283,8 +283,63 @@
   transform: none;
 }
 
+/* ── Shimmer 骨架屏 ────────────────────────────────────
+   高光用 ::after 的 transform 扫，不用 background-position ——
+   后者每帧重绘整条渐变，长列表里会掉帧。 */
+
+.bm-shimmer {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bm-shimmer-base, rgba(0, 0, 0, 0.08));
+}
+
+.bm-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--bm-shimmer-hi, rgba(255, 255, 255, 0.42)),
+    transparent
+  );
+  transform: translate3d(-100%, 0, 0);
+  animation: bm-shimmer-sweep 1400ms linear infinite;
+}
+
+@keyframes bm-shimmer-sweep {
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+/* ── Typewriter 光标 ───────────────────────────────────
+   steps(2, start) 让它硬切而不是淡出 —— 真光标就是这样闪的。 */
+
+.bm-type-cursor {
+  display: inline-block;
+  width: 1px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: currentColor;
+  animation: bm-caret 1000ms steps(2, start) infinite;
+}
+
+@keyframes bm-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
 /* ── 减少动效偏好：一律退化为直接切换，信息一点不少 ── */
 @media (prefers-reduced-motion: reduce) {
+  /* 骨架屏不扫、光标不闪：信息一点不少，只是不动 */
+  .bm-shimmer::after,
+  .bm-type-cursor {
+    animation: none;
+  }
   .bm-flip-leaf,
   .bm-flip-face {
     transition-duration: 1ms !important;

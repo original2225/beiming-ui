@@ -16,6 +16,7 @@ import {
   Alert, Spinner, Skeleton, Progress, Tooltip,
   FlipSurface,
   CopyChip, NoticeStack, SegmentRing, UnderlineTabs, CountUp, HoverLift, Stagger,
+  Shimmer, TextScramble, Typewriter,
   Parallax, StickyHeader, RevealOnScroll, HoverMenu, IntroOverlay,
   Marquee, HorizontalScroll, MaskReveal, ScrollNarrative,
 } from '@beiming-ui/core'
@@ -459,6 +460,7 @@ function MicroGallery() {
   const [navTab, setNavTab] = useState('guides')
   const [countKey, setCountKey] = useState(0)
   const [staggerKey, setStaggerKey] = useState(0)
+  const [scrambleKey, setScrambleKey] = useState(0)
   // key 必须单调递增：拿 n.length 当 id 会跟已有 id 撞，React 撞 key 会把旧节点也留在 DOM 里
   const seq = useRef(1)
 
@@ -668,6 +670,75 @@ function MicroGallery() {
           >
             重播
           </button>
+        </div>
+      </div>
+
+      {/* Shimmer */}
+      <div className="border border-[var(--bm-border)]" style={{ borderRadius: 'var(--bm-radius, 14px)' }}>
+        <div className="border-b border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 py-2">
+          <h3 className="text-xs font-bold">Shimmer · 骨架屏</h3>
+        </div>
+        <div className="space-y-3 bg-[var(--bm-bg)] p-4">
+          <p className="text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+            高光用伪元素的 transform 扫，不碰 background-position。
+            颜色走 --bm-shimmer-base / --bm-shimmer-hi，两套皮肤各自给值。
+          </p>
+          <div className="flex items-center gap-3">
+            <Shimmer width={40} height={40} radius="50%" />
+            <div className="flex-1 space-y-2">
+              <Shimmer width="55%" height={12} />
+              <Shimmer width="88%" height={10} />
+              <Shimmer width="72%" height={10} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* TextScramble */}
+      <div className="border border-[var(--bm-border)]" style={{ borderRadius: 'var(--bm-radius, 14px)' }}>
+        <div className="border-b border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 py-2">
+          <h3 className="text-xs font-bold">TextScramble · 文字解码</h3>
+        </div>
+        <div className="space-y-3 bg-[var(--bm-bg)] p-4">
+          <p className="text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+            定格顺序固定左到右（按索引均分时长），随机的只是还没轮到的位显示哪个字。
+            所以它读起来是「一个个解开」，不是全屏乱闪。
+          </p>
+          <div key={scrambleKey} className="space-y-2">
+            <div className="text-lg font-bold tracking-[0.12em] tabular-nums">
+              <TextScramble text="LUMEN · AI NOTES" />
+            </div>
+            <div className="text-sm">
+              <TextScramble text="让灵感自然生长" duration={1100} />
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setScrambleKey((k) => k + 1)}
+            className="border border-[var(--bm-border)] px-3 py-1 text-[0.6875rem]"
+            style={{ borderRadius: 'var(--bm-radius-sm, 8px)' }}
+          >
+            重播
+          </button>
+        </div>
+      </div>
+
+      {/* Typewriter */}
+      <div className="border border-[var(--bm-border)]" style={{ borderRadius: 'var(--bm-radius, 14px)' }}>
+        <div className="border-b border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 py-2">
+          <h3 className="text-xs font-bold">Typewriter · 打字机</h3>
+        </div>
+        <div className="space-y-3 bg-[var(--bm-bg)] p-4">
+          <p className="text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+            一个字符接一个出现，打完停 1.6 秒再删掉打下一句。光标是 steps(2) 硬切闪，
+            不是淡入淡出。只给 hero 那句话用，正文别用。
+          </p>
+          <div className="text-base font-bold">
+            <Typewriter
+              lines={['把灵感，写成一页。', '一句话生成整篇草稿。', '手机电脑，随时接上。']}
+              speed={70}
+            />
+          </div>
         </div>
       </div>
     </div>

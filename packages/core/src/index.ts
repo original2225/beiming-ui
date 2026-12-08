@@ -39,10 +39,14 @@ export { FlipSurface } from './components/FlipSurface'
 export type { FlipSurfaceProps, FlipVariant } from './components/FlipSurface'
 
 /* 微交互（复制完成 / 通知堆叠 / 分段圆环） */
-export { CopyChip, NoticeStack, SegmentRing, UnderlineTabs, CountUp, HoverLift, Stagger } from './components/Motion'
+export {
+  CopyChip, NoticeStack, SegmentRing, UnderlineTabs, CountUp, HoverLift, Stagger,
+  Shimmer, TextScramble, Typewriter,
+} from './components/Motion'
 export type {
   CopyChipProps, NoticeItem, NoticeStackProps, SegmentRingProps,
   UnderlineTab, UnderlineTabsProps, CountUpProps, HoverLiftProps, StaggerProps,
+  ShimmerProps, TextScrambleProps, TypewriterProps,
 } from './components/Motion'
 
 /* 页面级滚动编排（视差 / 吸顶导航 / 滚动渐现 / 悬停菜单 / 开场揭开 /
