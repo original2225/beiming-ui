@@ -15,7 +15,7 @@ import {
   Select, Checkbox, Switch, RadioGroup, Slider,
   Alert, Spinner, Skeleton, Progress, Tooltip,
   FlipSurface,
-  CopyChip, NoticeStack, SegmentRing, UnderlineTabs,
+  CopyChip, NoticeStack, SegmentRing, UnderlineTabs, CountUp, HoverLift, Stagger,
   Parallax, StickyHeader, RevealOnScroll, HoverMenu, IntroOverlay,
   Marquee, HorizontalScroll, MaskReveal, ScrollNarrative,
 } from '@beiming-ui/core'
@@ -457,6 +457,8 @@ function MicroGallery() {
   const [notes, setNotes] = useState<NoticeItem[]>([NOTICE_POOL[0]])
   const [pct, setPct] = useState(42)
   const [navTab, setNavTab] = useState('guides')
+  const [countKey, setCountKey] = useState(0)
+  const [staggerKey, setStaggerKey] = useState(0)
   // key 必须单调递增：拿 n.length 当 id 会跟已有 id 撞，React 撞 key 会把旧节点也留在 DOM 里
   const seq = useRef(1)
 
@@ -568,6 +570,104 @@ function MicroGallery() {
           <p className="text-[0.625rem] text-[var(--bm-text-muted)]">
             当前：{navTab} — 来回点，重点看跨两三个标签时线被拉长的那一下
           </p>
+        </div>
+      </div>
+
+      {/* CountUp */}
+      <div className="border border-[var(--bm-border)]" style={{ borderRadius: 'var(--bm-radius, 14px)' }}>
+        <div className="border-b border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 py-2">
+          <h3 className="text-xs font-bold">CountUp · 数字递增</h3>
+        </div>
+        <div className="space-y-3 bg-[var(--bm-bg)] p-4">
+          <p className="text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+            进视口才开始滚，不是一加载就跳完。时长给 1500ms —— 这是动画不是过渡，
+            用 428ms 会像闪一下。
+          </p>
+          <div className="grid grid-cols-3 gap-3 text-center" key={countKey}>
+            <div>
+              <div className="text-xl font-bold tabular-nums">
+                <CountUp to={10428} />
+              </div>
+              <div className="text-[0.625rem] text-[var(--bm-text-muted)]">累计用户</div>
+            </div>
+            <div>
+              <div className="text-xl font-bold tabular-nums">
+                <CountUp to={99.2} decimals={1} suffix="%" />
+              </div>
+              <div className="text-[0.625rem] text-[var(--bm-text-muted)]">可用性</div>
+            </div>
+            <div>
+              <div className="text-xl font-bold tabular-nums">
+                <CountUp to={86} suffix="ms" />
+              </div>
+              <div className="text-[0.625rem] text-[var(--bm-text-muted)]">平均响应</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCountKey((k) => k + 1)}
+            className="border border-[var(--bm-border)] px-3 py-1 text-[0.6875rem]"
+            style={{ borderRadius: 'var(--bm-radius-sm, 8px)' }}
+          >
+            重播
+          </button>
+        </div>
+      </div>
+
+      {/* HoverLift */}
+      <div className="border border-[var(--bm-border)]" style={{ borderRadius: 'var(--bm-radius, 14px)' }}>
+        <div className="border-b border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 py-2">
+          <h3 className="text-xs font-bold">HoverLift · 悬停上浮</h3>
+        </div>
+        <div className="space-y-3 bg-[var(--bm-bg)] p-4">
+          <p className="text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+            上浮 4px + 阴影加深。位移再多就像在抖。触屏没有 hover，
+            用媒体查询降级，别用 JS 猜设备。
+          </p>
+          <div className="grid grid-cols-3 gap-3">
+            {['指南 · 37 篇', '社区 · 今日 12 帖', '云盘 · 已同步'].map((t) => (
+              <HoverLift key={t} lift={4}>
+                <div
+                  className="border border-[var(--bm-border)] bg-[var(--bm-surface)] p-3 text-[0.6875rem]"
+                  style={{ borderRadius: 'var(--bm-radius-sm, 8px)' }}
+                >
+                  {t}
+                </div>
+              </HoverLift>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Stagger */}
+      <div className="border border-[var(--bm-border)]" style={{ borderRadius: 'var(--bm-radius, 14px)' }}>
+        <div className="border-b border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 py-2">
+          <h3 className="text-xs font-bold">Stagger · 错峰进入</h3>
+        </div>
+        <div className="space-y-3 bg-[var(--bm-bg)] p-4">
+          <p className="text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+            每条比上一条晚 80ms。间隔是写进子元素 transitionDelay 的，
+            所以子元素是什么组件都行，不用套 cloneElement。
+          </p>
+          <Stagger key={staggerKey} step={80} className="grid grid-cols-3 gap-2">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <div
+                key={n}
+                className="border border-[var(--bm-border)] bg-[var(--bm-surface)] px-2 py-3 text-center text-[0.625rem] tabular-nums"
+                style={{ borderRadius: 'var(--bm-radius-sm, 8px)' }}
+              >
+                {n}
+              </div>
+            ))}
+          </Stagger>
+          <button
+            type="button"
+            onClick={() => setStaggerKey((k) => k + 1)}
+            className="border border-[var(--bm-border)] px-3 py-1 text-[0.6875rem]"
+            style={{ borderRadius: 'var(--bm-radius-sm, 8px)' }}
+          >
+            重播
+          </button>
         </div>
       </div>
     </div>

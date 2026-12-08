@@ -17,7 +17,7 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import type { AlertTone } from './Feedback'
 
@@ -486,6 +486,190 @@ export function UnderlineTabs({
         aria-hidden="true"
         className={['bm-underline-mark', ready ? 'is-ready' : ''].join(' ')}
       />
+    </div>
+  )
+}
+
+/* ─────────────── CountUp ───────────────
+ * 数字不直接给结果，从 from 滚到 to。进视口才跑。
+ * 时长是「动画」不是「过渡」，所以不吃 200/428 两个 token ——
+ * 数字要让人看清在跳，1500ms 起步；写死成 428ms 会像闪一下。 */
+
+export interface CountUpProps {
+  to: number
+  from?: number
+  duration?: number
+  decimals?: number
+  prefix?: string
+  suffix?: string
+  /** 千分位，默认开 */
+  separator?: boolean
+  className?: string
+}
+
+const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3)
+
+export function CountUp({
+  to,
+  from = 0,
+  duration = 1500,
+  decimals = 0,
+  prefix = '',
+  suffix = '',
+  separator = true,
+  className = '',
+}: CountUpProps) {
+  const ref = useRef<HTMLSpanElement | null>(null)
+  const [value, setValue] = useState(from)
+  const [started, setStarted] = useState(false)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+
+    if (typeof window === 'undefined') {
+      setValue(to)
+      return
+    }
+
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduce) {
+      setValue(to)
+      setStarted(true)
+      return
+    }
+
+    let frame = 0
+    const run = () => {
+      const t0 = performance.now()
+      const tick = (now: number) => {
+        const p = Math.min(1, (now - t0) / duration)
+        setValue(from + (to - from) * easeOutCubic(p))
+        if (p < 1) frame = requestAnimationFrame(tick)
+      }
+      frame = requestAnimationFrame(tick)
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setStarted(true)
+            run()
+            observer.disconnect()
+          }
+        }
+      },
+      { threshold: 0.4 },
+    )
+    observer.observe(el)
+
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [to, from, duration])
+
+  const text = separator
+    ? value.toLocaleString('zh-CN', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      })
+    : value.toFixed(decimals)
+
+  return (
+    <span ref={ref} className={className} data-started={started ? 'true' : 'false'}>
+      {prefix}
+      {text}
+      {suffix}
+    </span>
+  )
+}
+
+/* ─────────────── HoverLift ───────────────
+ * 悬停上浮 + 阴影加深。位移只给 2~6px，再多就像在抖。
+ * 位移量走 CSS 变量，hover 媒体查询在 CSS 里判 —— 触屏没有 hover，不能靠 JS 猜。 */
+
+export interface HoverLiftProps {
+  children: ReactNode
+  /** 上浮多少 px，默认 4 */
+  lift?: number
+  className?: string
+}
+
+export function HoverLift({ children, lift = 4, className = '' }: HoverLiftProps) {
+  return (
+    <div
+      className={`bm-lift ${className}`.trim()}
+      style={{ ['--bm-lift-y' as string]: `${lift}px` } as CSSProperties}
+    >
+      {children}
+    </div>
+  )
+}
+
+/* ─────────────── Stagger ───────────────
+ * 一组元素不同时进，按顺序依次进。间隔走 transitionDelay，每条 +step ms。
+ * 不用 cloneElement：直接量 DOM 子元素逐个设 delay，子元素是什么组件都行。 */
+
+export interface StaggerProps {
+  children: ReactNode
+  /** 每一项比上一项晚多少 ms，默认 80 */
+  step?: number
+  /** 第一项之前先等多少 ms */
+  offset?: number
+  /** 进视口多少算出现，默认 0.15 */
+  threshold?: number
+  /** 只播一次，默认 true */
+  once?: boolean
+  className?: string
+}
+
+export function Stagger({
+  children,
+  step = 80,
+  offset = 0,
+  threshold = 0.15,
+  once = true,
+  className = '',
+}: StaggerProps) {
+  const ref = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+
+    const items = Array.from(el.children) as HTMLElement[]
+    items.forEach((item, index) => {
+      item.style.transitionDelay = `${offset + index * step}ms`
+    })
+
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+      el.classList.add('is-in')
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            el.classList.add('is-in')
+            if (once) observer.disconnect()
+          } else if (!once) {
+            el.classList.remove('is-in')
+          }
+        }
+      },
+      { threshold },
+    )
+    observer.observe(el)
+
+    return () => observer.disconnect()
+  }, [step, offset, threshold, once])
+
+  return (
+    <div ref={ref} className={`bm-stagger ${className}`.trim()}>
+      {children}
     </div>
   )
 }

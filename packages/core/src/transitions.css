@@ -249,6 +249,40 @@
   }
 }
 
+/* ── HoverLift 悬停上浮 ────────────────────────────────
+   位移只给 2~6px。触屏没有 hover，判断交给媒体查询，
+   不要靠 JS 猜设备——带触摸屏的笔记本会同时命中。 */
+
+.bm-lift {
+  transition-property: transform, box-shadow;
+  transition-duration: var(--bm-dur-fast);
+  transition-timing-function: var(--bm-ease-spring);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bm-lift:hover {
+    transform: translate3d(0, calc(var(--bm-lift-y, 4px) * -1), 0);
+    box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.38);
+  }
+}
+
+/* ── Stagger 错峰进入 ──────────────────────────────────
+   每条子元素自己带 transitionDelay（由组件按 index 写进 style），
+   这里只负责「未进视口是什么样、进了是什么样」。 */
+
+.bm-stagger > * {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition-property: opacity, transform;
+  transition-duration: var(--bm-dur-beat);
+  transition-timing-function: var(--bm-ease-spring);
+}
+
+.bm-stagger.is-in > * {
+  opacity: 1;
+  transform: none;
+}
+
 /* ── 减少动效偏好：一律退化为直接切换，信息一点不少 ── */
 @media (prefers-reduced-motion: reduce) {
   .bm-flip-leaf,
@@ -256,6 +290,16 @@
     transition-duration: 1ms !important;
   }
 
+  /* 上浮与错峰：reduce 下不动也不淡，内容立刻在位上 */
+  .bm-lift,
+  .bm-lift:hover,
+  .bm-stagger > * {
+    transition-duration: 1ms;
+    transform: none !important;
+  }
+  .bm-stagger > * {
+    opacity: 1 !important;
+  }
   /* 微交互组件：状态照样切换，只是不做补间——勾还是会出来，只是瞬间到位 */
   .bm-underline-mark.is-run {
     animation-duration: 1ms;
