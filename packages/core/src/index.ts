@@ -49,6 +49,12 @@ export type {
   ShimmerProps, TextScrambleProps, TypewriterProps,
 } from './components/Motion'
 
+/* 指针类（磁性按钮 / 边缘流光 / 聚光灯）—— 移动端不启用，判据在组件里 */
+export { MagneticButton, BorderBeam, Spotlight } from './components/PointerMotion'
+export type {
+  MagneticButtonProps, BorderBeamProps, SpotlightProps,
+} from './components/PointerMotion'
+
 /* 页面级滚动编排（视差 / 吸顶导航 / 滚动渐现 / 悬停菜单 / 开场揭开 /
  * 跑马灯 / 横向滚动 / 遮罩展开 / 滚动叙事）—— 与微交互分开，见 ScrollMotion.tsx 头注释 */
 export {

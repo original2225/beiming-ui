@@ -333,12 +333,94 @@
   }
 }
 
+/* ── MagneticButton 磁性按钮 ──────────────────────────
+   位移由组件逐帧写进 inline style，这里只提示合成层。 */
+
+.bm-magnetic {
+  will-change: transform;
+}
+
+/* ── BorderBeam 边缘流光 ──────────────────────────────
+   @property 注册角度是必须的：普通自定义属性不参与动画，
+   只在 keyframes 里改 --x 是纹丝不动的。 */
+
+@property --bm-beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.bm-beam {
+  position: relative;
+  isolation: isolate;
+}
+
+.bm-beam::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--bm-beam-w, 1px);
+  background: conic-gradient(
+    from var(--bm-beam-angle),
+    transparent 0deg 300deg,
+    var(--bm-beam-color, currentColor) 340deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: bm-beam-spin var(--bm-beam-dur, 4200ms) linear infinite;
+}
+
+@keyframes bm-beam-spin {
+  to {
+    --bm-beam-angle: 360deg;
+  }
+}
+
+/* ── Spotlight 鼠标聚光灯 ─────────────────────────────
+   位置只改两个变量，不重写整条渐变。 */
+
+.bm-spotlight {
+  position: relative;
+}
+
+.bm-spotlight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--bm-dur-fast) ease;
+  background: radial-gradient(
+    circle var(--bm-spot-size, 280px) at var(--bm-spot-x, 50%) var(--bm-spot-y, 50%),
+    var(--bm-spot-color, rgba(255, 255, 255, 0.08)),
+    transparent 72%
+  );
+}
+
+.bm-spotlight:hover::before {
+  opacity: 1;
+}
+
 /* ── 减少动效偏好：一律退化为直接切换，信息一点不少 ── */
 @media (prefers-reduced-motion: reduce) {
-  /* 骨架屏不扫、光标不闪：信息一点不少，只是不动 */
+  /* 骨架屏不扫、光标不闪、边框不转、聚光灯不淡入：信息一点不少，只是不动 */
   .bm-shimmer::after,
+  .bm-beam::before,
   .bm-type-cursor {
     animation: none;
+  }
+  .bm-spotlight::before {
+    transition: none;
   }
   .bm-flip-leaf,
   .bm-flip-face {

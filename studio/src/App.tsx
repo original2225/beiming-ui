@@ -17,6 +17,7 @@ import {
   FlipSurface,
   CopyChip, NoticeStack, SegmentRing, UnderlineTabs, CountUp, HoverLift, Stagger,
   Shimmer, TextScramble, Typewriter,
+  MagneticButton, BorderBeam, Spotlight,
   Parallax, StickyHeader, RevealOnScroll, HoverMenu, IntroOverlay,
   Marquee, HorizontalScroll, MaskReveal, ScrollNarrative,
 } from '@beiming-ui/core'
@@ -739,6 +740,71 @@ function MicroGallery() {
               speed={70}
             />
           </div>
+        </div>
+      </div>
+
+      {/* MagneticButton */}
+      <div className="border border-[var(--bm-border)]" style={{ borderRadius: 'var(--bm-radius, 14px)' }}>
+        <div className="border-b border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 py-2">
+          <h3 className="text-xs font-bold">MagneticButton · 磁性按钮</h3>
+        </div>
+        <div className="space-y-3 bg-[var(--bm-bg)] p-4">
+          <p className="text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+            指针靠近时按钮被吸过去，位移＝到中心的距离 × 0.32。跟手时不挂 transition，
+            只有归零那一下才补 428ms 弹簧，否则松手会硬弹回去。移动端不启用。
+          </p>
+          <div className="flex justify-center py-3">
+            <MagneticButton
+              className="bg-[var(--bm-text)] px-5 py-2 text-xs font-bold text-[var(--bm-bg)]"
+              style={{ borderRadius: 'var(--bm-radius-sm, 8px)' }}
+            >
+              开始使用 →
+            </MagneticButton>
+          </div>
+        </div>
+      </div>
+
+      {/* BorderBeam */}
+      <div className="border border-[var(--bm-border)]" style={{ borderRadius: 'var(--bm-radius, 14px)' }}>
+        <div className="border-b border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 py-2">
+          <h3 className="text-xs font-bold">BorderBeam · 边缘流光</h3>
+        </div>
+        <div className="space-y-3 bg-[var(--bm-bg)] p-4">
+          <p className="text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+            conic-gradient 加 mask 抠出 1px 边，内容完全不用躲。角度靠 @property 注册才能转 ——
+            keyframes 里改普通变量是不动的。
+          </p>
+          <BorderBeam
+            className="bg-[var(--bm-surface)] p-4"
+            style={{ borderRadius: 'var(--bm-radius, 14px)' }}
+          >
+            <p className="text-xs font-bold">Pro 工作区</p>
+            <p className="mt-1 text-[0.6875rem] text-[var(--bm-text-muted)]">
+              高光沿边框走一圈，4.2 秒。强调「这个卡是可点的 / 有新东西」。
+            </p>
+          </BorderBeam>
+        </div>
+      </div>
+
+      {/* Spotlight */}
+      <div className="border border-[var(--bm-border)]" style={{ borderRadius: 'var(--bm-radius, 14px)' }}>
+        <div className="border-b border-[var(--bm-border)] bg-[var(--bm-surface)] px-3 py-2">
+          <h3 className="text-xs font-bold">Spotlight · 鼠标聚光灯</h3>
+        </div>
+        <div className="space-y-3 bg-[var(--bm-bg)] p-4">
+          <p className="text-[0.6875rem] leading-relaxed text-[var(--bm-text-muted)]">
+            光斑位置写进 CSS 变量，::before 的 radial-gradient 读它。每帧只改两个变量，
+            不重写整条渐变。演示用暗底，亮色皮肤要给 --bm-spot-color。
+          </p>
+          <Spotlight
+            className="bg-[#111] p-6 text-white"
+            style={{ borderRadius: 'var(--bm-radius, 14px)' }}
+          >
+            <p className="text-sm font-bold">把鼠标移进来</p>
+            <p className="mt-1 text-[0.6875rem] opacity-60">
+              只有指针附近是亮的，其余压暗 —— 用来把注意力按在「现在这一块」。
+            </p>
+          </Spotlight>
         </div>
       </div>
     </div>
