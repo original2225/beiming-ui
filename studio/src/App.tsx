@@ -965,7 +965,7 @@ function ScrollGallery() {
           clip-path 从某条边把内容「擦」出来。比 opacity 有方向感，比整块位移便宜。左 / 右 / 上 / 下 / 圆形五种。
         </p>
         <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
-          {(['left', 'right', 'circle'] as const).map((from, i) => (
+          {(['left', 'right', 'top', 'bottom', 'circle'] as const).map((from, i) => (
             <MaskReveal key={from} from={from} delay={i * 120}>
               <div
                 className="flex h-24 items-center justify-center border border-[var(--bm-border)] bg-[var(--bm-surface)] text-[0.6875rem] text-[var(--bm-text-muted)]"
